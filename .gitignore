@@ -1,0 +1,8 @@
+# data are not redistributed; see data/README.md
+data/*
+!data/README.md
+# simulation and application output (large); summaries are in results/
+output/
+__pycache__/
+*.pyc
+*.claim

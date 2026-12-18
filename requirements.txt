@@ -1,0 +1,6 @@
+numpy>=1.26
+scipy>=1.11
+pandas>=2.0
+matplotlib>=3.8
+sympy>=1.12          # supplement checks (supp_counterexample.py, supp_fixed_path.py)
+jax>=0.4             # only for Table 5 in Appendix B (appB_growth_degrees*.py)
