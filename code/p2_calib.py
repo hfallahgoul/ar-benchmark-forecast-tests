@@ -22,6 +22,7 @@ Results: $P2_CALIB_OUT/<job>/rep_<r>.json, one per replication.  Seeds: default_
 """
 import os, sys, json, time, zlib
 import numpy as np
+import pandas as pd
 from importlib.machinery import SourceFileLoader
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -43,6 +44,10 @@ JOBS = {                          # version 3 (d^tau): name: (enlargement, P, in
     'lags99_t': ('lags', 99, 'garch_t', 100),
     'est_t': ('est', 25, 'garch_t', 100),
     'vix_t': ('vix', 5, 'garch_t', 100),
+    # misspecified responses: the features follow richer, nonlinear equations (calibrate_mis), while the procedure
+    # still estimates the linear ARX projection of Section S1; the sharp null holds as before
+    'est_m_t': ('est', 25, 'garch_t', 100),
+    'vix_m_t': ('vix', 5, 'garch_t', 100),
     # same paths as the version-2 jobs of the same label (seed = label), with d^tau added
     'lags25_homo_v3': ('lags', 25, 'homo', 50),
     'est_homo_v3': ('est', 25, 'homo', 50),
@@ -59,6 +64,7 @@ LABELS = {'lags99_cv': 'lags99', 'lat_lags25': 'lat', 'lat_lags99': 'lat', 'lat_
           'lags25_homo_v3': 'lags25_homo', 'est_homo_v3': 'est_homo', 'vix_homo_v3': 'vix_homo',
           'lags99_cv_v3': 'lags99', 'lags25_v3': 'lags25', 'lags99_v3': 'lags99', 'est_v3': 'est', 'vix_v3': 'vix'}
 PRIORITY = ['lags25_t', 'lags99_t', 'est_t', 'vix_t']      # run first, in full
+MIS = {'est_m_t', 'vix_m_t'}                              # designs with misspecified responses
 
 
 
@@ -127,6 +133,46 @@ def calibrate():
     return cal
 
 
+def calibrate_mis():
+    """Richer feature equations for the misspecified-response designs, fitted to the same data.
+    Estimators: eta_k,t = c + r1 eta_k,t-1 + r2 eta_k,t-2 + a0 eps_t + a1 eps_t-1 + b (eps_t^2 - s2), with the
+    residual vector resampled jointly as before.  Implied variance: v_t = c + f1 v_t-1 + f2 v_t-2 + g0 y_t + g1 y_t-1
+    + g2 y_t-2 + k1 (eps_t^2 - s2) + k2 min(eps_t, 0).  The squared and negative-part terms make the response to the
+    target's shocks nonlinear, and the second lags make the linear projection of Section S1 misspecified.
+    Output: calibration_mis.json and calibration_mis.npz beside calibration.json; t-statistics of every coefficient."""
+    raw = app.load_risklab()
+    y = app.logvar(raw['c5']).dropna()
+    t, H = har_rows(y.to_numpy())
+    b = np.linalg.lstsq(H, y.to_numpy()[t], rcond=None)[0]
+    eps = y.iloc[t].copy(); eps[:] = y.to_numpy()[t] - H @ b; s2 = float((eps ** 2).mean())
+
+    def ols(Z, v):
+        co = np.linalg.lstsq(Z, v, rcond=None)[0]; r = v - Z @ co
+        V = np.linalg.inv(Z.T @ Z) * (r @ r) / (len(v) - Z.shape[1])
+        return co, r, co / np.sqrt(np.diag(V))
+    est = {}; U = {}
+    for c in app.EST_COLS:
+        eta = (app.logvar(raw[c]) - y).dropna()
+        d = pd.concat([eta.rename('eta'), eta.shift(1).rename('l1'), eta.shift(2).rename('l2'), eps.rename('e'),
+                       eps.shift(1).rename('e1')], axis=1).dropna()
+        Z = np.column_stack([np.ones(len(d)), d['l1'], d['l2'], d['e'], d['e1'], d['e'] ** 2 - s2])
+        co, r, tt = ols(Z, d['eta'].to_numpy()); U[c] = pd.Series(r, index=d.index)
+        est[c] = dict(zip(['c', 'r1', 'r2', 'a0', 'a1', 'b'], map(float, co)), tstat=dict(zip(['c', 'r1', 'r2', 'a0', 'a1', 'b'], map(float, tt))))
+    Ud = pd.concat([U[c].rename(c) for c in app.EST_COLS], axis=1, join='inner')
+    dates, yv, Xv = app.load_data('vix'); v = pd.Series(Xv[:, 0], index=dates); yy = pd.Series(yv, index=dates)
+    d = pd.concat([v.rename('v'), v.shift(1).rename('v1'), v.shift(2).rename('v2'), yy.rename('y0'), yy.shift(1).rename('y1'),
+                   yy.shift(2).rename('y2'), eps.rename('e')], axis=1).dropna()
+    Z = np.column_stack([np.ones(len(d)), d['v1'], d['v2'], d['y0'], d['y1'], d['y2'], d['e'] ** 2 - s2, np.minimum(d['e'], 0)])
+    names = ['c', 'f1', 'f2', 'g0', 'g1', 'g2', 'k1', 'k2']
+    co, r, tt = ols(Z, d['v'].to_numpy())
+    cal = dict(s2=s2, est=est, vix=dict(zip(names, map(float, co)), tstat=dict(zip(names, map(float, tt)))))
+    os.makedirs(OUT, exist_ok=True)
+    json.dump(cal, open(f'{OUT}/calibration_mis.json', 'w'), indent=1)
+    np.savez_compressed(f'{OUT}/calibration_mis.npz', U=Ud.to_numpy(), nu=r)
+    print(json.dumps(cal, indent=1))
+    return cal
+
+
 def calibrate_latent():
     """Measurement error of the target.  The day-by-day difference between log RV5 (trades) and log QMLE
     (trades), after clean_risklab and from 2000 on, has variance V; I attribute half of it to the target,
@@ -154,10 +200,13 @@ def load_cal():
     pools = dict(np.load(f'{OUT}/calibration.npz'))
     if os.path.exists(f'{OUT}/calibration_latent.json'):
         cal['latent'] = json.load(open(f'{OUT}/calibration_latent.json'))
+    if os.path.exists(f'{OUT}/calibration_mis.json'):
+        cal['mis'] = json.load(open(f'{OUT}/calibration_mis.json'))
+        pm = np.load(f'{OUT}/calibration_mis.npz'); pools['U_mis'] = pm['U']; pools['nu_mis'] = pm['nu']
     return cal, pools
 
 
-def simulate(g, cal, pools, enl, innov, n_days=N_DAYS, lam=0.0, kind='s'):
+def simulate(g, cal, pools, enl, innov, n_days=N_DAYS, lam=0.0, kind='s', mis=False):
     """lam > 0 (power runs): exogenous signal mu_t = lam * sd(eps) * xi_{t-1} / sd(xi) in the target,
     xi = first column of the est feature noise U, or the vix noise nu; drawn before the target (seed streams differ
     from lam = 0, which keeps the original order)."""
@@ -201,6 +250,23 @@ def simulate(g, cal, pools, enl, innov, n_days=N_DAYS, lam=0.0, kind='s'):
         lp = cal['latent']; v = np.exp(lp['gamma'] * (y - y.mean())); v *= lp['var_u'] / v.mean()
         y = y + np.sqrt(v) * g.standard_normal(L)
     Xr = None
+    if mis:                                    # misspecified-response designs (calibrate_mis); lam = 0 only
+        cm = cal['mis']; s2 = cm['s2']; e2 = eps ** 2 - s2
+        if enl == 'est':
+            Um = pools['U_mis'][g.integers(0, len(pools['U_mis']), L)]; Xr = np.empty((L, len(app.EST_COLS)))
+            for k, c in enumerate(app.EST_COLS):
+                p = cm['est'][c]; eta = np.full(L, p['c'] / (1 - p['r1'] - p['r2']))
+                for s_ in range(2, L):
+                    eta[s_] = (p['c'] + p['r1'] * eta[s_ - 1] + p['r2'] * eta[s_ - 2] + p['a0'] * eps[s_] + p['a1'] * eps[s_ - 1]
+                               + p['b'] * e2[s_] + Um[s_, k])
+                Xr[:, k] = y + eta
+        else:
+            p = cm['vix']; nu = g.choice(pools['nu_mis'], L); v = np.full(L, (p['c'] + (p['g0'] + p['g1'] + p['g2']) * y.mean()) / (1 - p['f1'] - p['f2']))
+            for s_ in range(2, L):
+                v[s_] = (p['c'] + p['f1'] * v[s_ - 1] + p['f2'] * v[s_ - 2] + p['g0'] * y[s_] + p['g1'] * y[s_ - 1] + p['g2'] * y[s_ - 2]
+                         + p['k1'] * e2[s_] + p['k2'] * min(eps[s_], 0.0) + nu[s_])
+            Xr = v[:, None]
+        return y[BURN:], Xr[BURN:]
     if enl == 'est':
         if Uu is None:
             Uu = pools['U'][g.integers(0, len(pools['U']), L)]
@@ -273,6 +339,8 @@ def reset():
 
 if __name__ == '__main__':
     cmd = sys.argv[1]
+    if cmd == 'calibrate_mis':
+        calibrate_mis(); sys.exit()
     if cmd == 'calibrate':
         calibrate()
     elif cmd == 'worker':

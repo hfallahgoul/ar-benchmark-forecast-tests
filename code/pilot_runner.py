@@ -33,7 +33,7 @@ def one_rep_pilot(job, r, cal, pools, kw):
     zt = cb.JOBS[base][4] if len(cb.JOBS[base]) > 4 else cb.ZT
     label = cb.LABELS.get(job, job)
     g = np.random.default_rng([zlib.crc32(f'p2|calib|{label}'.encode()), r])
-    y, Xr = cb.simulate(g, cal, pools, enl, innov, lam=lam, kind=kind)
+    y, Xr = cb.simulate(g, cal, pools, enl, innov, lam=lam, kind=kind, mis=base in cb.MIS)
     out, S = app.run_arrays(enl, y, Xr, zt, cb.M, P, verbose=False, **kw)
     out.update(job=job, rep=r, innov=innov)
     return out, S
