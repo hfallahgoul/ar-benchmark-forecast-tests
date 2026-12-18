@@ -1,4 +1,4 @@
-"""Table S: size under misspecified responses (designs est_m_t and vix_m_t, replications 75-149).
+"""Table 4: size under misspecified responses (designs est_m_t and vix_m_t, replications 75-149).
 
 Reads output/calib_v2/{est,vix}_m_t_pilot_allexp/rep_*.json and .npz; writes tables/tab_misspec.tex and
 results/misspec_summary.json. Statistics: d^E and d^tau with the one-sided normal test of Algorithm 1

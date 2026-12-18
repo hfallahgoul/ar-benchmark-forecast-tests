@@ -1,4 +1,4 @@
-"""Section 6 and Table 4: the application, with the procedure of the calibrated designs (pilot_runner variant allexp:
+"""Section 6 and Table 5: the application, with the procedure of the calibrated designs (pilot_runner variant allexp:
 recursive pilot, nu by Student-t ML, recursive-pilot variance V-hat, keys dE_recB2/dT_recB2), on the SPY data.
 Configurations fixed in Section 6: own lags P in {9,25,49,99} at z~=1, P=25 also at z~ in {0.1,10};
 estimators (P=25) and implied variance (P=5) at z~ in {0.1,1,10}. Target c5 (5-min subsampled RV from trades).

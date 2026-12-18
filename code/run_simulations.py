@@ -1,9 +1,9 @@
-"""Section 5: every replication behind Tables 1-3 and Figure 1.
+"""Section 5: every replication behind Tables 1-4 and Figure 1.
 
 Null designs (Tables 1 and 2, Figure 1): est_t, vix_t, lags25_t, lags99_t, replications 75 to 149.
 Power cells (Table 3): est_t_f25 and est_t_f40 (signal lambda = 0.25, 0.40), replications 0 to 29;
                        vix_t_s07 and vix_t_s12 (lambda = 0.07, 0.12), replications 0 to 39.
-Misspecified responses (Table 4, Section 5.3): est_m_t and vix_m_t, replications 75 to 149; these need
+Misspecified responses (Table 4, Section 5.5): est_m_t and vix_m_t, replications 75 to 149; these need
                        python code/p2_calib.py calibrate_mis   (once, after calibrate).
 Replication r of a job is seeded by default_rng([crc32('p2|calib|<label>'), r]), so any single replication can be
 rerun on its own and the paper's replications are reproduced exactly.  Each replication runs the procedure of

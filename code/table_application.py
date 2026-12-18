@@ -1,4 +1,4 @@
-"""Table 4: the application.  Inputs: output/app/app_<enl>_P<P>_z<ztilde>.json/.npz (code/run_application.py).
+"""Table 5: the application.  Inputs: output/app/app_<enl>_P<P>_z<ztilde>.json/.npz (code/run_application.py).
 Columns: percentage change of the out-of-sample mean squared error of the enlarged model relative to the HAR,
 100 times the mean of d^E over origins, and the t-statistics of d^E and d^tau (one-sided normal test of
 Algorithm 1, V-hat at b_n = 2T), of d^NC and of the Clark-West statistic (Newey-West standard errors).

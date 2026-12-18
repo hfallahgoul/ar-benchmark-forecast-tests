@@ -7,7 +7,7 @@ described in [`data/README.md`](data/README.md).
 ## Requirements
 
 Python 3.10 or later with the packages in `requirements.txt` (`pip install -r requirements.txt`). JAX is needed
-only for Table 5 in Appendix B. All scripts are run from the repository root and write to `output/` (large
+only for Table 6 in Appendix B. All scripts are run from the repository root and write to `output/` (large
 per-replication files) and `results/` (summaries). The summaries produced for the paper are committed in
 `results/`, so the tables can be checked against them.
 
@@ -18,8 +18,8 @@ python code/p2_calib.py calibrate           # fits the simulation designs to the
 python code/run_simulations.py 1            # Section 5 replications; start one worker per core, WID 1, 2, ...
 python code/run_application.py 1            # Section 6; one worker per core, WID 1, 2, ...
 python code/tables_simulations.py           # Tables 1-3 and the rates quoted in Section 5
-python code/tables_misspec.py               # Table 4 (misspecified responses) and the correction terms in Section 5.3
-python code/table_application.py            # Table 4
+python code/tables_misspec.py               # Table 4 (misspecified responses) and the correction terms in Section 5.5
+python code/table_application.py            # Table 5
 python code/application_cw_gap.py           # the Clark-West comparison of Section 6.2
 python code/figures.py                      # Figures 1 and 2
 ```
@@ -37,10 +37,10 @@ twelve application configurations takes between a few minutes and about half an 
 | Section 2, the autoregressive example | `section2_example.py 20000 20261215` | one JSON line per design (`results/section2_example.jsonl`) | 6 min |
 | Table 1, Table 2, Figure 1(a,b), two-sided rates, Clark-West null rates | `run_simulations.py`, then `tables_simulations.py`, `figures.py` | `results/tables_simulations.json`, `output/figures/fig_simulations.png` | 75 core-hours |
 | Table 3 (power) | `run_simulations.py`, then `tables_simulations.py` | `results/tables_simulations.json` | included above |
-| Table 4 (misspecified responses), Section 5.3 | `p2_calib.py calibrate_mis`, `run_simulations.py`, then `tables_misspec.py` | `results/misspec_summary.json`, `tables/tab_misspec.tex` | 35 core-hours |
-| Table 4, Figure 2 | `run_application.py`, then `table_application.py`, `figures.py` | `results/table_application.json`, `output/figures/fig_application.png` | 2-3 core-hours |
+| Table 4 (misspecified responses), Section 5.5 | `p2_calib.py calibrate_mis`, `run_simulations.py`, then `tables_misspec.py` | `results/misspec_summary.json`, `tables/tab_misspec.tex` | 35 core-hours |
+| Table 5, Figure 2 | `run_application.py`, then `table_application.py`, `figures.py` | `results/table_application.json`, `output/figures/fig_application.png` | 2-3 core-hours |
 | Section 6.2, Clark-West minus d^E | `application_cw_gap.py` | `results/application_cw_gap.json` | seconds |
-| Appendix B, Table 5 (growth degrees) | `appB_growth_degrees_dE.py`, with `MIXED=0` and `MIXED=1` in the environment (it imports `appB_growth_degrees.py`) | `results/appB_growth_degrees_dE_mixed*.json` | 2 min each |
+| Appendix B, Table 6 (growth degrees) | `appB_growth_degrees_dE.py`, with `MIXED=0` and `MIXED=1` in the environment (it imports `appB_growth_degrees.py`) | `results/appB_growth_degrees_dE_mixed*.json` | 2 min each |
 | Supplement S2, checks of Proposition S.2 | `supp_fixed_path.py` | `results/supp_fixed_path.txt` | 4 min |
 | Supplement S3, Proposition S.4 and Table S.1 | `supp_counterexample.py`, `supp_tableS1.py` | `results/supp_tableS1.json` | minutes |
 | Supplement S5, Table S.2 | `supp_corollary_check.py` | `results/supp_corollary_check.json` | 2 min |
