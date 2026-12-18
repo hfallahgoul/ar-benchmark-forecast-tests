@@ -16,6 +16,7 @@ per-replication files) and `results/` (summaries). The summaries produced for th
 ```
 python code/p2_calib.py calibrate           # fits the simulation designs to the data (seconds)
 python code/run_simulations.py 1            # Section 5 replications; start one worker per core, WID 1, 2, ...
+python code/run_more_nulls.py 1             # replications 150-274 of the six null designs (200 per design); one worker per core
 python code/run_application.py 1            # Section 6; one worker per core, WID 1, 2, ...
 python code/tables_simulations.py           # Tables 1-3 and the rates quoted in Section 5
 python code/tables_misspec.py               # Table 4 (misspecified responses) and the correction terms in Section 5.5
@@ -69,3 +70,7 @@ replication 75 of the implied-variance design, rerun from scratch, reproduces th
 t-statistics to single-precision rounding; and the scripts above reproduce every number in Tables 1-5, S.1 and
 S.2, Figures 1 and 2, and the Monte Carlo statements of Section 2, Section 6.2 and Supplement S2 from the
 saved runs.
+
+## Licence
+
+The code is released under the MIT licence (see `LICENSE`). The data are not redistributed; see `data/README.md`.
