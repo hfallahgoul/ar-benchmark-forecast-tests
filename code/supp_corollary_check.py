@@ -1,4 +1,4 @@
-"""Table S.2: check of the two variance conditions of Corollary ccor:eff in the AR(1) example of
+"""Table S.3: check of the two variance conditions of Corollary ccor:eff in the AR(1) example of
 section 2. Gaussian, sigma=1, AR(1) benchmark (rho=0.9, intercept + lag) vs fixed weights a0, q0 of the intercept-only
 benchmark; Jacobians J_a, J_q by forward differences in the window shocks. d^E = 2(e1 - q'E + tr Jq)(a'E - tr Ja) + 2 q'a + 2 tr(Jq Ja).
 """
@@ -31,7 +31,7 @@ def one(rng, T, P, phi, rho, z, fd=1e-6):
 
 
 def cell(T, P, phi, R, rho=0.9, z=1.0, seed=20261216):
-    """Statistics of Table S.2 for one cell, from R independent windows."""
+    """Statistics of Table S.3 for one cell, from R independent windows."""
     rng = np.random.default_rng([seed, T, int(round(100 * phi))])
     o = np.array([one(rng, T, P, phi, rho, z) for _ in range(R)])
     dE, dE0, N, N0, a02, da2, a2 = o.T

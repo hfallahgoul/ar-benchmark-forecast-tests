@@ -1,4 +1,4 @@
-"""Table S.1: the counterexample of Proposition S.4 at T = 10, z = 2, oracle sigma^2 = 1.
+"""Table S.2: the counterexample of Proposition S.5 at T = 10, z = 2, oracle sigma^2 = 1.
 For lambda in {0.10, 0.15, 0.20}: the closed forms of the accuracy gain and of E d^{S2}_t, their means over the
 rolling score in twenty batches of 400,000 origins, the long-run standard deviation omega of d^{S2}_t from
 2,000,000 origins (Bartlett weights of one up to lag 3T+1, where the score's autocovariances end), the

@@ -48,6 +48,11 @@ JOBS = {                          # version 3 (d^tau): name: (enlargement, P, in
     # still estimates the linear ARX projection of Section S1; the sharp null holds as before
     'est_m_t': ('est', 25, 'garch_t', 100),
     'vix_m_t': ('vix', 5, 'garch_t', 100),
+    # misspecified volatility: the innovations follow the two-component GARCH of Engle and Lee fitted to the same
+    # residuals, driven by that model's own standardised residuals (skewed, kurtosis about 4; calibrate_comp), while
+    # the procedure still fits a GARCH(1,1) with symmetric Student-t shocks; the sharp null holds as before
+    'est_c_t': ('est', 25, 'comp_emp', 100),
+    'vix_c_t': ('vix', 5, 'comp_emp', 100),
     # same paths as the version-2 jobs of the same label (seed = label), with d^tau added
     'lags25_homo_v3': ('lags', 25, 'homo', 50),
     'est_homo_v3': ('est', 25, 'homo', 50),
@@ -96,6 +101,106 @@ def garch_fit(e):
     res = minimize(nll, th0, method='Nelder-Mead', options=dict(xatol=1e-6, fatol=1e-6, maxiter=4000))
     om, al, be = unpack(res.x); h = filt(om, al, be)
     return dict(omega=float(om), alpha=float(al), beta=float(be), converged=bool(res.success)), e / np.sqrt(h)
+
+
+def gjr_fit(e):
+    """Gaussian QMLE of h_s = omega + (alpha + gamma 1[e_{s-1} < 0]) e_{s-1}^2 + beta h_{s-1}; gamma may be negative
+    (alpha + gamma >= 0), so the fit chooses the direction of the asymmetry."""
+    from scipy.optimize import minimize
+    e = e - e.mean(); e2 = e ** 2; neg = (e < 0).astype(float); v0 = e.var()
+
+    def filt(om, al, ga, be):
+        h = np.empty_like(e); h[0] = v0
+        for s in range(1, len(e)):
+            h[s] = om + (al + ga * neg[s - 1]) * e2[s - 1] + be * h[s - 1]
+        return h
+
+    def nll(th):
+        om, al, ga, be = np.exp(th[0]), th[1], th[2], th[3]
+        if al < 0 or al + ga < 0 or be <= 0 or al + ga / 2 + be >= 0.999:
+            return 1e12
+        h = filt(om, al, ga, be)
+        return 0.5 * np.sum(np.log(h) + e2 / h)
+    g0, _ = garch_fit(e)
+    th0 = np.array([np.log(g0['omega']), g0['alpha'], 0.0, g0['beta']])
+    res = minimize(nll, th0, method='Nelder-Mead', options=dict(xatol=1e-7, fatol=1e-7, maxiter=8000))
+    om, al, ga, be = np.exp(res.x[0]), res.x[1], res.x[2], res.x[3]; h = filt(om, al, ga, be)
+    lr = 2 * (nll(np.array([np.log(g0['omega']), g0['alpha'], 0.0, g0['beta']])) - res.fun)
+    return dict(omega=float(om), alpha=float(al), gamma=float(ga), beta=float(be), lr_vs_garch=float(lr),
+                converged=bool(res.success)), e / np.sqrt(h)
+
+
+def calibrate_gjr():
+    """Asymmetric GARCH for the misspecified-volatility designs, fitted to the HAR residuals of the full sample.
+    Output: calibration_gjr.json (parameters, likelihood-ratio statistic against the symmetric GARCH) and
+    calibration_gjr.npz (standardised residuals, whose kurtosis sets the Student degrees of freedom)."""
+    raw = app.load_risklab()
+    y = app.logvar(raw['c5']).dropna()
+    t, H = har_rows(y.to_numpy())
+    b = np.linalg.lstsq(H, y.to_numpy()[t], rcond=None)[0]
+    e = y.to_numpy()[t] - H @ b
+    gj, zstd = gjr_fit(e)
+    k4 = float(np.mean(zstd ** 4) / np.mean(zstd ** 2) ** 2); gj['nu'] = float(4 + 6 / (k4 - 3))
+    os.makedirs(OUT, exist_ok=True)
+    json.dump(gj, open(f'{OUT}/calibration_gjr.json', 'w'), indent=1)
+    np.savez_compressed(f'{OUT}/calibration_gjr.npz', zstd=zstd)
+    print(json.dumps(gj, indent=1))
+    return gj
+
+
+def comp_fit(e):
+    """Gaussian QMLE of the two-component GARCH (Engle and Lee 1999):
+    q_s = omega + rho q_{s-1} + phi (e_{s-1}^2 - h_{s-1}),  h_s = q_s + alpha (e_{s-1}^2 - q_{s-1}) + beta (h_{s-1} - q_{s-1})."""
+    from scipy.optimize import minimize
+    e = e - e.mean(); e2 = e ** 2; v0 = e.var()
+
+    def filt(om, al, be, rho, phi):
+        h = np.empty_like(e); q = np.empty_like(e); h[0] = q[0] = v0
+        for s in range(1, len(e)):
+            q[s] = om + rho * q[s - 1] + phi * (e2[s - 1] - h[s - 1])
+            h[s] = q[s] + al * (e2[s - 1] - q[s - 1]) + be * (h[s - 1] - q[s - 1])
+            if h[s] <= 0 or q[s] <= 0:
+                return None
+        return h
+
+    def nll(th):
+        om, al, be, rho, phi = np.exp(th[0]), th[1], th[2], th[3], th[4]
+        if al < 0 or be <= 0 or al + be >= rho or rho >= 0.9999 or phi < 0:
+            return 1e12
+        h = filt(om, al, be, rho, phi)
+        return 1e12 if h is None else 0.5 * np.sum(np.log(h) + e2 / h)
+    res = minimize(nll, np.array([np.log(1e-4), 0.03, 0.5, 0.99, 0.02]), method='Nelder-Mead',
+                   options=dict(maxiter=20000, xatol=1e-8, fatol=1e-8))
+    om, al, be, rho, phi = np.exp(res.x[0]), *res.x[1:]
+    g0, _ = garch_fit(e)
+    h = filt(om, al, be, rho, phi)
+    return dict(omega=float(om), alpha=float(al), beta=float(be), rho=float(rho), phi=float(phi),
+                nll=float(res.fun), converged=bool(res.success)), e / np.sqrt(h)
+
+
+def calibrate_comp():
+    """Two-component GARCH for the misspecified-volatility designs, fitted to the HAR residuals of the full sample.
+    Output: calibration_comp.json (parameters, likelihood-ratio statistic against GARCH(1,1), and the skewness and
+    kurtosis of the standardised residuals) and calibration_comp.npz (the standardised residuals, which drive the
+    simulated shocks)."""
+    raw = app.load_risklab()
+    y = app.logvar(raw['c5']).dropna()
+    t, H = har_rows(y.to_numpy())
+    b = np.linalg.lstsq(H, y.to_numpy()[t], rcond=None)[0]
+    e = y.to_numpy()[t] - H @ b
+    cp, z = comp_fit(e)
+    g0, _ = garch_fit(e)
+    e0 = e - e.mean(); h0 = np.empty_like(e0); h0[0] = e0.var()
+    for s in range(1, len(e0)):
+        h0[s] = g0['omega'] + g0['alpha'] * e0[s - 1] ** 2 + g0['beta'] * h0[s - 1]
+    cp['lr_vs_garch'] = float(2 * (0.5 * np.sum(np.log(h0) + e0 ** 2 / h0) - cp['nll']))
+    z = (z - z.mean()) / z.std()
+    cp['skewness'] = float(np.mean(z ** 3)); cp['kurtosis'] = float(np.mean(z ** 4))
+    os.makedirs(OUT, exist_ok=True)
+    json.dump(cp, open(f'{OUT}/calibration_comp.json', 'w'), indent=1)
+    np.savez_compressed(f'{OUT}/calibration_comp.npz', zstd=z)
+    print(json.dumps(cp, indent=1))
+    return cp
 
 
 def calibrate():
@@ -203,6 +308,11 @@ def load_cal():
     if os.path.exists(f'{OUT}/calibration_mis.json'):
         cal['mis'] = json.load(open(f'{OUT}/calibration_mis.json'))
         pm = np.load(f'{OUT}/calibration_mis.npz'); pools['U_mis'] = pm['U']; pools['nu_mis'] = pm['nu']
+    if os.path.exists(f'{OUT}/calibration_gjr.json'):
+        cal['gjr'] = json.load(open(f'{OUT}/calibration_gjr.json'))
+    if os.path.exists(f'{OUT}/calibration_comp.json'):
+        cal['comp'] = json.load(open(f'{OUT}/calibration_comp.json'))
+        pools['zstd_comp'] = np.load(f'{OUT}/calibration_comp.npz')['zstd']
     return cal, pools
 
 
@@ -211,7 +321,23 @@ def simulate(g, cal, pools, enl, innov, n_days=N_DAYS, lam=0.0, kind='s', mis=Fa
     xi = first column of the est feature noise U, or the vix noise nu; drawn before the target (seed streams differ
     from lam = 0, which keeps the original order)."""
     L = n_days + BURN
-    if innov in ('garch', 'latent', 'garch_t'):
+    if innov == 'comp_emp':                    # misspecified volatility and shock law (calibrate_comp)
+        cp = cal['comp']; z = g.choice(pools['zstd_comp'], L)
+        qbar = cp['omega'] / (1 - cp['rho']); h = np.empty(L); q = np.empty(L); h[0] = q[0] = qbar; eps = np.empty(L)
+        for s in range(L):
+            if s:
+                q[s] = cp['omega'] + cp['rho'] * q[s - 1] + cp['phi'] * (eps[s - 1] ** 2 - h[s - 1])
+                h[s] = max(q[s] + cp['alpha'] * (eps[s - 1] ** 2 - q[s - 1]) + cp['beta'] * (h[s - 1] - q[s - 1]), 1e-8 * qbar)
+            eps[s] = np.sqrt(h[s]) * z[s]
+    elif innov == 'gjr_t':                     # misspecified volatility (calibrate_gjr)
+        gp = cal['gjr']; nu = gp['nu']
+        z = g.standard_t(nu, L) / np.sqrt(nu / (nu - 2))
+        h = np.empty(L); h[0] = gp['omega'] / (1 - gp['alpha'] - gp['gamma'] / 2 - gp['beta']); eps = np.empty(L)
+        for s in range(L):
+            if s:
+                h[s] = gp['omega'] + (gp['alpha'] + gp['gamma'] * (eps[s - 1] < 0)) * eps[s - 1] ** 2 + gp['beta'] * h[s - 1]
+            eps[s] = np.sqrt(h[s]) * z[s]
+    elif innov in ('garch', 'latent', 'garch_t'):
         gp = cal['garch']
         if innov == 'garch_t':
             zs = pools['zstd']; k4 = np.mean(zs ** 4) / np.mean(zs ** 2) ** 2; nu = 4 + 6 / (k4 - 3)
@@ -341,6 +467,10 @@ if __name__ == '__main__':
     cmd = sys.argv[1]
     if cmd == 'calibrate_mis':
         calibrate_mis(); sys.exit()
+    if cmd == 'calibrate_gjr':
+        calibrate_gjr(); sys.exit()
+    if cmd == 'calibrate_comp':
+        calibrate_comp(); sys.exit()
     if cmd == 'calibrate':
         calibrate()
     elif cmd == 'worker':

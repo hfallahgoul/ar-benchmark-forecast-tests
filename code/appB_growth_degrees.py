@@ -1,4 +1,4 @@
-"""Appendix B, Table 6 (growth degrees): single-origin d^tau under GARCH(1,1)-t.
+"""Supplement S2, Table S.1 (growth degrees): single-origin d^tau under GARCH(1,1)-t.
 Design: target y_t = 0.3 + 0.35 y_{t-1} + 0.40 mean(y_{t-1..t-5}) + eps_t; benchmark H = (1, y_{t-1}, mean5);
 features = lags 1..6 (or (lag1+lag2)/2, lags 2..6 with MIXED=1), window-standardised ridge z=1; T=40;
 GARCH (omega, alpha, beta) = (0.05, 0.05, 0.90); standardised Student-t shocks.

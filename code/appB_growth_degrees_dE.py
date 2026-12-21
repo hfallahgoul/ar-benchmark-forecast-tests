@@ -1,4 +1,4 @@
-"""Appendix B, Table 6: growth degree of d^E (and d^tau, for comparison) in one large shock, as in
+"""Supplement S2, Table S.1: growth degree of d^E (and d^tau, for comparison) in one large shock, as in
 p2_moment_growth_check.py (same design, same JAX construction; MIXED=1 for the mixed lag feature).
 d^E = 2 (sqrt(h_{T+1}) u_{T+1} - V_q) V_a + 2 sum tau sigma^2 q a + 2 tr(D_tau J^u_q D_tau J^u_a).
 Also: centring of d^E at nu = 9.4.  Usage: [MIXED=1] python p2_moment_growth_dE.py"""

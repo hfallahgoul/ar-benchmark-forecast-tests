@@ -1,4 +1,4 @@
-"""Checks for Proposition S.4 (the counterexample) of the supplement and Table S.1.
+"""Checks for Proposition S.5 (the counterexample) of the supplement and Table S.2.
 
 1. Symbolic: the general-T moments E[FG], E[G^2] and the corrected interaction I_lambda reproduce
    the two exact T = 10, z = 2 expressions of the proposition; E[G^2] is rebuilt from the

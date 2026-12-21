@@ -5,7 +5,7 @@ output/calib_v2/calibration.json (code/p2_calib.py calibrate).  The test is the 
 Algorithm 1 with V-hat at b_n = 2T (key dE_recB2 for d^E, dT_recB2 for d^tau); d^NC uses a Newey-West
 standard error (key dNC_nw).
 Table 1: mean and standard deviation of the t-statistics, one-sided rejection rates at 1, 5 and 10 percent,
-         95 percent quantile of the t-statistic (null replications 75 to 149 of each design); the same rates for the
+         95 percent quantile of the t-statistic (null replications 75 to 274 of each design); the same rates for the
          Clark-West statistic with a Newey-West standard error (key CW_nw), quoted in Section 6.2.
 Table 2: per replication, N = d^E - d^tau per origin, batch-means long-run variances with blocks of 4T,
          m_n-hat = LRV(N)/Var(N), ||a||^2 m_n-hat with ||a||^2 = sqrt(Var(N)/2)/sigma^2 and sigma^2 the unconditional
@@ -51,7 +51,7 @@ sigma2 = g['omega'] / (1 - g['alpha'] - g['beta'])
 res = dict(sigma2=sigma2, table1={}, table2={}, table3={})
 for d in NULL:
     t = {'dE': [], 'dT': [], 'dNC': [], 'CW': []}; E = []
-    for j, z in reps(d, 75, 150):
+    for j, z in reps(d, 75, 275):
         t['dE'].append(j['t']['dE_recB2']); t['dT'].append(j['t']['dT_recB2']); t['dNC'].append(j['t']['dNC_nw']); t['CW'].append(j['t']['CW_nw'])
         T = int(j['T']); l = 4 * T
         dE = z['dE'].astype(float); dT = z['dT'].astype(float); N = dE - dT

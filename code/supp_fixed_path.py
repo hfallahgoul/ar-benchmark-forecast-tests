@@ -1,4 +1,4 @@
-"""Supplement S2: checks of Proposition S.2.
+"""Supplement S4: checks of Proposition S.2.
 Toy: intercept-only benchmark, ridge (penalty z) on the target's first lag, y_t = mu + eps_t, GARCH(1,1).
 (1) sympy: coefficients of eps_j^2 eps_T^2 in P = 2 e1 a1'E  ->  4/T^3 (j<T), extra -2/T^2 at j=T-1.
 (2) Monte Carlo (common random numbers, 4e6 draws per cell): exact d^S2 at z = 320 against

@@ -1,5 +1,5 @@
 """Figures 1 and 2: output/figures/fig_simulations.png and output/figures/fig_application.png.
-Inputs: output/calib_v2/<design>_pilot_allexp/rep_075..149.json/.npz (code/run_simulations.py),
+Inputs: output/calib_v2/<design>_pilot_allexp/rep_075..274.json/.npz (code/run_simulations.py),
 output/app/app_{vix_P5,est_P25}_z1.json/.npz (code/run_application.py), and the data (for the trading-day calendar).
 Usage (from the repository root): python code/figures.py"""
 import os, json, numpy as np, pandas as pd
@@ -26,7 +26,7 @@ names = {'est_t': 'Estimators', 'vix_t': 'Implied\nvariance', 'lags25_t': 'Own l
 sim = {}
 for d in order:
     rows = []
-    for r in range(75, 150):
+    for r in range(75, 275):
         f = O / 'calib_v2' / f'{d}_pilot_allexp' / f'rep_{r:03d}.json'
         if not f.exists(): continue
         j = json.load(open(f)); z = np.load(str(f)[:-5] + '.npz'); T = int(j['T'])

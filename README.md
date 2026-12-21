@@ -7,7 +7,7 @@ described in [`data/README.md`](data/README.md).
 ## Requirements
 
 Python 3.10 or later with the packages in `requirements.txt` (`pip install -r requirements.txt`). JAX is needed
-only for Table 6 in Appendix B. All scripts are run from the repository root and write to `output/` (large
+only for Table S.1 of the online supplement. All scripts are run from the repository root and write to `output/` (large
 per-replication files) and `results/` (summaries). The summaries produced for the paper are committed in
 `results/`, so the tables can be checked against them.
 
@@ -16,10 +16,12 @@ per-replication files) and `results/` (summaries). The summaries produced for th
 ```
 python code/p2_calib.py calibrate           # fits the simulation designs to the data (seconds)
 python code/run_simulations.py 1            # Section 5 replications; start one worker per core, WID 1, 2, ...
-python code/run_more_nulls.py 1             # replications 150-274 of the six null designs (200 per design); one worker per core
+python code/p2_calib.py calibrate_comp      # two-component GARCH for the misspecified-volatility designs (seconds)
+python code/run_queue.py 1 20                # replications 150-274 of the six null designs and 75-274 of the two
+                                            # misspecified-volatility designs; one worker per core, 20-hour budget each
 python code/run_application.py 1            # Section 6; one worker per core, WID 1, 2, ...
 python code/tables_simulations.py           # Tables 1-3 and the rates quoted in Section 5
-python code/tables_misspec.py               # Table 4 (misspecified responses) and the correction terms in Section 5.5
+python code/tables_misspec.py               # Table 4 (misspecified responses and volatility), correction terms in Section 5.5
 python code/table_application.py            # Table 5
 python code/application_cw_gap.py           # the Clark-West comparison of Section 6.2
 python code/figures.py                      # Figures 1 and 2
@@ -28,7 +30,7 @@ python code/figures.py                      # Figures 1 and 2
 Workers claim replications and configurations through lock files in `output/`, so several can run at once and
 an interrupted run can be resumed by starting the workers again (delete `*.claim` files without a matching
 `.json` first). Each simulation replication runs the full procedure on 7,711 simulated days and takes about
-ten minutes on one core; the 460 replications of Section 5 therefore take about 75 core-hours. Each of the
+eight to twenty minutes on one core (more with more predictors); the 1,740 replications of Section 5 take about 400 core-hours in all. Each of the
 twelve application configurations takes between a few minutes and about half an hour.
 
 ## Map from the paper to the code
@@ -38,13 +40,13 @@ twelve application configurations takes between a few minutes and about half an 
 | Section 2, the autoregressive example | `section2_example.py 20000 20261215` | one JSON line per design (`results/section2_example.jsonl`) | 6 min |
 | Table 1, Table 2, Figure 1(a,b), two-sided rates, Clark-West null rates | `run_simulations.py`, then `tables_simulations.py`, `figures.py` | `results/tables_simulations.json`, `output/figures/fig_simulations.png` | 75 core-hours |
 | Table 3 (power) | `run_simulations.py`, then `tables_simulations.py` | `results/tables_simulations.json` | included above |
-| Table 4 (misspecified responses), Section 5.5 | `p2_calib.py calibrate_mis`, `run_simulations.py`, then `tables_misspec.py` | `results/misspec_summary.json`, `tables/tab_misspec.tex` | 35 core-hours |
+| Table 4 (misspecified responses and volatility), Section 5.5 | `p2_calib.py calibrate_mis` and `calibrate_comp`, `run_simulations.py`, `run_queue.py`, then `tables_misspec.py` | `results/misspec_summary.json`, `results/calibration_comp.json`, `tables/tab_misspec.tex` | 130 core-hours |
 | Table 5, Figure 2 | `run_application.py`, then `table_application.py`, `figures.py` | `results/table_application.json`, `output/figures/fig_application.png` | 2-3 core-hours |
 | Section 6.2, Clark-West minus d^E | `application_cw_gap.py` | `results/application_cw_gap.json` | seconds |
-| Appendix B, Table 6 (growth degrees) | `appB_growth_degrees_dE.py`, with `MIXED=0` and `MIXED=1` in the environment (it imports `appB_growth_degrees.py`) | `results/appB_growth_degrees_dE_mixed*.json` | 2 min each |
-| Supplement S2, checks of Proposition S.2 | `supp_fixed_path.py` | `results/supp_fixed_path.txt` | 4 min |
-| Supplement S3, Proposition S.4 and Table S.1 | `supp_counterexample.py`, `supp_tableS1.py` | `results/supp_tableS1.json` | minutes |
-| Supplement S5, Table S.2 | `supp_corollary_check.py` | `results/supp_corollary_check.json` | 2 min |
+| Supplement S2, Table S.1 (growth degrees) | `appB_growth_degrees_dE.py`, with `MIXED=0` and `MIXED=1` in the environment (it imports `appB_growth_degrees.py`) | `results/appB_growth_degrees_dE_mixed*.json` | 2 min each |
+| Supplement S4, checks of Proposition S.2 | `supp_fixed_path.py` | `results/supp_fixed_path.txt` | 4 min |
+| Supplement S5, Proposition S.5 and Table S.2 | `supp_counterexample.py`, `supp_tableS1.py` | `results/supp_tableS1.json` | minutes |
+| Supplement S7, Table S.3 | `supp_corollary_check.py` | `results/supp_corollary_check.json` | 2 min |
 
 ## The code
 
@@ -60,15 +62,16 @@ twelve application configurations takes between a few minutes and about half an 
 ## Seeds
 
 Replication r of simulation job `<label>` uses `numpy.random.default_rng([crc32('p2|calib|<label>'), r])`, so
-any replication can be rerun on its own. The paper uses replications 75 to 149 of the four null designs and
+any replication can be rerun on its own. The paper uses replications 75 to 274 of the four null designs, the two misspecified-response designs and the
+two misspecified-volatility designs, and
 replications 0 to 29 (estimator design) or 0 to 39 (implied-variance design) of the power cells.
 
 ## Checks
 
 Run in a clean copy of this repository: the calibration reproduces the saved calibration to rounding error;
 replication 75 of the implied-variance design, rerun from scratch, reproduces the saved per-origin series and
-t-statistics to single-precision rounding; and the scripts above reproduce every number in Tables 1-5, S.1 and
-S.2, Figures 1 and 2, and the Monte Carlo statements of Section 2, Section 6.2 and Supplement S2 from the
+t-statistics to single-precision rounding; and the scripts above reproduce every number in Tables 1-5, S.1, S.2 and
+S.3, Figures 1 and 2, and the Monte Carlo statements of Section 2, Section 6.2 and Supplement S4 from the
 saved runs.
 
 ## Licence
