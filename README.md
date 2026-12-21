@@ -15,10 +15,10 @@ per-replication files) and `results/` (summaries). The summaries produced for th
 
 ```
 python code/p2_calib.py calibrate           # fits the simulation designs to the data (seconds)
-python code/run_simulations.py 1            # Section 5 replications; start one worker per core, WID 1, 2, ...
+python code/run_simulations.py 1            # every Section 5 replication; start one worker per core, WID 1, 2, ...
+                                            # (code/run_queue.py WID 20: the same with a 20-hour budget per worker)
+python code/p2_calib.py calibrate_mis       # misspecified-response equations (seconds)
 python code/p2_calib.py calibrate_comp      # two-component GARCH for the misspecified-volatility designs (seconds)
-python code/run_queue.py 1 20                # replications 150-274 of the six null designs and 75-274 of the two
-                                            # misspecified-volatility designs; one worker per core, 20-hour budget each
 python code/run_application.py 1            # Section 6; one worker per core, WID 1, 2, ...
 python code/tables_simulations.py           # Tables 1-3 and the rates quoted in Section 5
 python code/tables_misspec.py               # Table 4 (misspecified responses and volatility), correction terms in Section 5.5
