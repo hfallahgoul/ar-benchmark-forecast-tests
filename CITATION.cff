@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite the paper."
+title: "Replication package for: Testing High-Dimensional Forecasts against Autoregressive Benchmarks"
+version: "1.1"
+license: MIT
+repository-code: "https://github.com/hfallahgoul/ar-benchmark-forecast-tests"
+authors:
+  - family-names: Fallahgoul
+    given-names: Hasan
+    affiliation: Monash University
+preferred-citation:
+  type: article
+  title: "Testing High-Dimensional Forecasts against Autoregressive Benchmarks"
+  authors:
+    - family-names: Fallahgoul
+      given-names: Hasan
+      affiliation: Monash University
+  year: 2026
+  notes: "Working paper"
