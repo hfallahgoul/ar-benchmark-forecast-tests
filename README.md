@@ -1,6 +1,8 @@
 # Testing High-Dimensional Forecasts against Autoregressive Benchmarks: replication code
 
-Replication files for Hasan Fallahgoul, "Testing High-Dimensional Forecasts against Autoregressive Benchmarks".
+Replication files for Hasan Fallahgoul, "Testing High-Dimensional Forecasts against Autoregressive Benchmarks"
+(https://ssrn.com/abstract=7856521). The companion paper, "Noise-Corrected Tests for High-Dimensional Forecasting
+Models", is at https://ssrn.com/abstract=7610138, with code at https://github.com/hfallahgoul/high-dimensional-forecast-tests.
 The code reproduces every table and figure of the paper and its online supplement from the two data files
 described in [`data/README.md`](data/README.md).
 
